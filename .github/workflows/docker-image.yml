@@ -24,7 +24,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Determine latest ytdlp version
-        run: curl https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest -s | jq .name -r | cut -c 8- > version
+        # Follow the releases/latest redirect to the tag URL rather than calling the
+        # unauthenticated API, which is rate-limited per IP on shared runners.
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/yt-dlp/yt-dlp/releases/latest)
+          version=${url##*/}
+          if [[ ! $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]]; then
+            echo "::error::Could not determine latest yt-dlp version (got '$version' from $url)"
+            exit 1
+          fi
+          echo "yt-dlp version: $version"
+          echo "$version" > version
       - name: Build current Docker image
         env:
           DOCKERUSER: ${{ secrets.DOCKERUSER }}
