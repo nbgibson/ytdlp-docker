@@ -19,6 +19,9 @@ on:
 
 jobs:
   build:
+    # The repo is mirrored to Gitea, whose runner also picks up this workflow;
+    # only GitHub builds and publishes the image.
+    if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
 
     steps:
